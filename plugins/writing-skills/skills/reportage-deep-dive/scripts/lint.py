@@ -674,7 +674,7 @@ def lint(text, allow_markdown=False, dash_allowance=None):
         for m in SELF_QUESTION.finditer(line):
             add("self-answered question", SOFT, i, context(line, m.start(), m.end()), "short question the writer answers")
 
-        # Staging, self-description, notability padding and chat leftovers -----------
+        # Empty emphasis, self-description, notability padding and chat leftovers -----------
         for m in RX_EMPHASIS.finditer(line):
             add("emphasis", HARD, i, context(line, m.start(), m.end()), "signals weight instead of adding a fact: " + m.group(0))
         for m in EMPHATIC_QUESTION.finditer(line):

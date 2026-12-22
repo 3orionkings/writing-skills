@@ -35,3 +35,14 @@ jobs:
         run: python3 tools/validate.py
       - name: Packages build
         run: python3 tools/package.py --out "$RUNNER_TEMP/dist"
+
+  discovery:
+    name: Skill discovery
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Skills CLI finds the skills
+        run: npx --yes skills add . --list

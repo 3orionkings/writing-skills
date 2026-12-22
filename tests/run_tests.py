@@ -140,7 +140,10 @@ def run_style(root):
 
 def description(text):
     m = re.search(r"^description:\s*(.*)$", text, re.M)
-    return m.group(1) if m else ""
+    if not m:
+        return ""
+    v = m.group(1).strip()
+    return v[1:-1].replace("''", "'") if len(v) > 1 and v[0] == v[-1] == "'" else v
 
 
 def run_docs(root):

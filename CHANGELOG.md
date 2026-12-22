@@ -4,6 +4,16 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-22
+
+### Fixed
+
+- Every skill's description is now quoted. The unquoted text held a colon ("Not for: ..."), which strict YAML readers reject, so installers such as `npx skills add` skipped all twelve skills and reported that no valid skills were found. The wording has not changed.
+
+### Added
+
+- `tools/validate.py` fails on a frontmatter value that is not valid YAML, and CI runs the Skills CLI against the repository.
+
 ## [1.1.0] - 2026-11-18
 
 A general rebuild of the humanizer around the structural signs of AI writing, the current Wikipedia field guide, and a check for lost facts. Details in [docs/release-notes/1.1.0.md](docs/release-notes/1.1.0.md).

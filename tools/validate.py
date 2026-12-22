@@ -11,7 +11,7 @@ Checks:
   - each marketplace entry resolves to the plugin folder and has the fields its harness needs
   - .codex-plugin/ holds plugin.json and nothing else
   - every skill has SKILL.md whose name matches its folder (lowercase, hyphens, 64 characters
-    at most) and a description of 1,024 characters at most, plus agents/openai.yaml with a
+    at most) and a description of 1,024 characters at most, both valid YAML, plus agents/openai.yaml with a
     display name and a short description of 64 characters at most
   - README.md names every skill
   - no file names a person on the forbidden list (the writers whose published work informed
@@ -93,8 +93,33 @@ def frontmatter(text):
             fields[key] = (fields[key] + " " + line.strip()).strip()
     for k, v in fields.items():
         if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
-            fields[k] = v[1:-1]
+            fields[k] = v[1:-1].replace("''", "'") if v[0] == "'" else v[1:-1]
     return fields
+
+
+def yaml_unsafe(text):
+    """Frontmatter keys whose unquoted value a strict YAML reader rejects or cuts short.
+
+    A plain value may not hold a colon followed by a space ("Not for: code"), and a space
+    followed by # starts a comment. Installers that parse YAML strictly skip such a skill.
+    Single quotes are checked too: an apostrophe inside them must be doubled.
+    """
+    m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+    bad = []
+    for line in (m.group(1).splitlines() if m else []):
+        km = re.match(r"^([A-Za-z_][\w-]*):\s+(.*?)\s*$", line)
+        if not km:
+            continue
+        key, v = km.groups()
+        if v.startswith("'"):
+            if not re.match(r"^'(?:[^']|'')*'$", v):
+                bad.append(key)
+        elif v.startswith('"'):
+            if not re.match(r'^"(?:[^"\\]|\\.)*"$', v):
+                bad.append(key)
+        elif re.search(r":(?:\s|$)|\s#", v) or v[:1] in "[]{}&*!|>%@`,?-":
+            bad.append(key)
+    return bad
 
 
 def yaml_value(text, key):
@@ -191,6 +216,8 @@ def check_skills():
         if fm is None:
             errors.append("skills/%s/SKILL.md has no frontmatter" % n)
             continue
+        for key in yaml_unsafe(open(path, encoding="utf-8").read()):
+            errors.append("skills/%s/SKILL.md: %s is not valid YAML; put the value in quotes" % (n, key))
         name, desc = fm.get("name", ""), fm.get("description", "")
         if name != n:
             errors.append("skills/%s/SKILL.md name is %r, expected %r" % (n, name, n))
